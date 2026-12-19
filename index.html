@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal profile</title>
+<script>
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let manualTheme = null;
+try { manualTheme = localStorage.getItem('theme'); } catch {}
+if (!['light','dark'].includes(manualTheme)) manualTheme = null;
+document.documentElement.dataset.theme = manualTheme || (systemTheme.matches ? 'dark' : 'light');
+</script>
+<style>
+:root { color-scheme:light; --bg:#edf2f8; --card:#fff; --text:#172438; --muted:#52627a; --accent:#315acb; --soft:#e9efff; --line:#d9e2ef; }
+:root[data-theme="dark"] { color-scheme:dark; --bg:#101725; --card:#1b2638; --text:#edf3ff; --muted:#b2bfd4; --accent:#9bb5ff; --soft:#293b60; --line:#35445b; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; padding:24px; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,sans-serif; display:grid; place-items:center; }
+main { width:min(100%,520px); }
+.toolbar { display:flex; justify-content:flex-end; margin-bottom:14px; }
+button,.social a { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:24px; padding:10px 17px; font:inherit; cursor:pointer; }
+button:focus-visible,a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+article { overflow:hidden; background:var(--card); border:1px solid var(--line); border-radius:24px; box-shadow:0 16px 45px #12234b18; }
+.banner { height:100px; background:linear-gradient(120deg,#315acb,#6d8ce9 55%,#64c8cf); }
+.content { padding:0 28px 28px; }
+.avatar { width:82px; height:82px; border:5px solid var(--card); border-radius:50%; display:grid; place-items:center; background:var(--soft); color:var(--accent); font-size:26px; font-weight:750; margin-top:-41px; position:relative; }
+h1 { font-size:clamp(1.65rem,6vw,2.1rem); line-height:1.15; margin:12px 0 4px; letter-spacing:-.04em; }
+.role { font-weight:650; margin:0 0 3px; }
+.muted { color:var(--muted); margin:0 0 10px; }
+.bio { line-height:1.55; }
+h2 { font-size:1rem; margin:0 0 12px; }
+section { border-top:1px solid var(--line); padding-top:19px; margin-top:20px; }
+.skill { margin:12px 0; }
+.skill-label { display:flex; justify-content:space-between; font-size:.9rem; font-weight:600; margin-bottom:6px; }
+.track { height:9px; background:var(--soft); border-radius:9px; overflow:hidden; }
+.fill { height:100%; background:var(--accent); border-radius:9px; width:0; transition:width 1s ease; }
+.chips,.social { display:flex; flex-wrap:wrap; gap:8px; }
+.chip { background:var(--soft); color:var(--accent); border-radius:20px; padding:5px 10px; font-size:.8rem; font-weight:600; }
+.contacts { display:grid; gap:8px; overflow-wrap:anywhere; }
+a { color:var(--accent); text-underline-offset:3px; }
+.social { margin-top:14px; }
+.social a { padding:9px; display:grid; place-items:center; color:var(--accent); }
+.social svg { width:20px; height:20px; fill:currentColor; }
+@media(max-width:380px) { body { padding:14px; } .content { padding:0 18px 22px; } }
+@media(prefers-reduced-motion:reduce) { .fill { transition:none; } }
+
+button { display:inline-flex; align-items:center; gap:8px; }
+#theme-icon { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+body, button, a, article, .avatar, .chip, .track, .fill { transition:background-color 250ms ease, color 250ms ease, border-color 250ms ease, box-shadow 250ms ease; }
+.fill { transition:width 1s ease, background-color 250ms ease; }
+button:hover, .social a:hover { background:var(--soft); color:var(--accent); border-color:var(--accent); }
+button:active, .social a:active { transform:scale(.96); }
+.contacts a:hover { text-decoration-thickness:2px; }
+.contacts a:active { opacity:.75; }
+.identity { display:flex; flex-direction:column; }
+article { animation:appear 450ms ease both; }
+@keyframes appear { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+@media(min-width:769px) {
+  main { width:min(100%,620px); }
+  .identity { flex-direction:row; align-items:center; gap:18px; }
+  .identity .avatar { flex-shrink:0; }
+  .identity h1 { margin-top:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+}
+
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.actions button { min-height:44px; justify-content:center; }
+.actions svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:2; max-width:calc(100% - 28px); width:max-content; padding:10px 16px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--text); box-shadow:0 4px 18px #12234b30; opacity:0; pointer-events:none; transition:opacity 250ms ease, background-color 250ms ease, color 250ms ease; }
+.toast.visible { opacity:1; }
+@media(max-width:480px) {
+  .actions { flex-direction:column; }
+  .actions button { width:100%; }
+}
+</style>
+</head>
+<body>
+<main>
+<div class="toolbar"><button id="theme" type="button" aria-label="Switch to dark mode"><svg id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="theme-label">Dark mode</span></button></div>
+<article>
+<div class="banner" aria-hidden="true"></div>
+<div class="content" id="profile"></div>
+</article>
+</main>
+<script>
+const profile = {
+  name: 'Nidhi Kesarwani',
+  role: 'Backend Software Engineer',
+  tagline: 'Java · Spring Boot · Microservices',
+  bio: "Backend engineer with 5+ years at Dell EMC, building and optimizing Java services for PowerStore, Dell's enterprise storage platform.",
+  location: 'Bengaluru, India',
+  phone: '+91-9406637957',
+  email: 'kesarnidhi10@gmail.com',
+  skills: [{name:'Java', value:90},{name:'Spring Boot', value:90},{name:'SQL', value:80}],
+  stack: ['Spring Security','Hibernate/JPA','REST APIs','Microservices','PostgreSQL','Kafka','Redis','Docker','AWS'],
+  socials: [
+    {name:'GitHub', url:'https://github.com/nidhikesarwani1103', icon:'M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.1-1.46-1.1-1.46-.9-.61.07-.6.07-.6.99.07 1.5 1.02 1.5 1.02.88 1.5 2.3 1.07 2.86.82.09-.64.34-1.07.62-1.32-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.02-2.68-.1-.25-.44-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.86c.85 0 1.7.11 2.5.34 1.91-1.29 2.75-1.02 2.75-1.02.54 1.37.2 2.39.1 2.64.64.7 1.02 1.59 1.02 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.73c0 .27.18.58.69.48A10 10 0 0 0 12 2z'},
+    {name:'LinkedIn', url:'https://linkedin.com/in/nidhi-kesarwani', icon:'M4 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2 9h4v13H2zM9 9h4v2c.8-1.5 2.2-2.3 4-2.3 3.5 0 5 2.2 5 6V22h-4v-6.5c0-2-.5-3.2-2.3-3.2S13 13.6 13 15.5V22H9z'},
+    {name:'LeetCode', url:'https://leetcode.com/u/kesarnidhi10', icon:'M14 2 5 11a5 5 0 0 0 0 7l3 3a5 5 0 0 0 7 0l3-3-2-2-3 3a2 2 0 0 1-3 0l-3-3a2 2 0 0 1 0-3l9-9zM12 11h10v3H12z'}
+  ]
+};
+const container = document.getElementById('profile');
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+document.title = profile.name + ' | Profile';
+const avatar = element('div', profile.name.split(/\s+/).map(n => n[0]).join(''), 'avatar');
+avatar.setAttribute('aria-hidden','true');
+const identity = element('div',undefined,'identity');
+const identityText = element('div');
+identityText.append(element('h1',profile.name), element('p',profile.role,'role'), element('p',profile.tagline,'muted'));
+identity.append(avatar,identityText);
+container.append(identity, element('p',profile.location,'muted'), element('p',profile.bio,'bio'));
+function section(title) {
+  const node = element('section');
+  node.append(element('h2',title));
+  container.append(node);
+  return node;
+}
+const skills = section('Primary skills');
+const fills = [];
+profile.skills.forEach(({name,value}) => {
+  const percent = Math.max(0,Math.min(100,Number(value) || 0));
+  const row = element('div',undefined,'skill');
+  const label = element('div',undefined,'skill-label');
+  label.append(element('span',name),element('span',percent + '%'));
+  const track = element('div',undefined,'track');
+  track.setAttribute('role','progressbar');
+  track.setAttribute('aria-label',name);
+  track.setAttribute('aria-valuemin','0');
+  track.setAttribute('aria-valuemax','100');
+  track.setAttribute('aria-valuenow',String(percent));
+  const fill = element('div',undefined,'fill');
+  track.append(fill);
+  row.append(label,track);
+  skills.append(row);
+  fills.push(() => { fill.style.width = percent + '%'; });
+});
+requestAnimationFrame(() => requestAnimationFrame(() => fills.forEach(show => show())));
+const chips = element('div',undefined,'chips');
+profile.stack.forEach(name => chips.append(element('span',name,'chip')));
+section('Technology stack').append(chips);
+const contact = section('Contact');
+const contacts = element('div',undefined,'contacts');
+for (const [label,href] of [[profile.phone,'tel:' + profile.phone],[profile.email,'mailto:' + profile.email]]) {
+  const link = element('a',label);
+  link.href = href;
+  contacts.append(link);
+}
+contact.append(contacts);
+const actions = element('div',undefined,'actions');
+function actionButton(label, iconPath, handler) {
+  const button = element('button');
+  button.type = 'button';
+  const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 24 24');
+  icon.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(icon.namespaceURI,'path');
+  path.setAttribute('d',iconPath);
+  icon.append(path);
+  button.append(icon,element('span',label));
+  button.addEventListener('click',handler);
+  actions.append(button);
+}
+const toast = element('div',undefined,'toast');
+toast.setAttribute('role','status');
+toast.setAttribute('aria-live','polite');
+toast.setAttribute('aria-atomic','true');
+document.body.append(toast);
+let toastTimer;
+function notify(message) {
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.classList.add('visible');
+  toastTimer = setTimeout(() => toast.classList.remove('visible'),2000);
+}
+function fallbackCopy(text) {
+  const previous = document.activeElement;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly','');
+  field.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.append(field);
+  try {
+    field.focus();
+    field.select();
+    return document.execCommand('copy');
+  } catch { return false; }
+  finally {
+    field.remove();
+    if (previous instanceof HTMLElement) previous.focus();
+  }
+}
+async function copyEmail() {
+  let copied = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(profile.email);
+      copied = true;
+    }
+  } catch {}
+  if (!copied) copied = fallbackCopy(profile.email);
+  notify(copied ? 'Email copied!' : "Couldn't copy, please copy it manually");
+}
+function escapeVCard(value) {
+  return String(value).replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+}
+function saveContact() {
+  const nameParts = profile.name.trim().split(/\s+/);
+  const family = nameParts.length > 1 ? nameParts.pop() : '';
+  const given = nameParts.join(' ');
+  const lines = [
+    'BEGIN:VCARD','VERSION:3.0',
+    'N:' + escapeVCard(family) + ';' + escapeVCard(given) + ';;;',
+    'FN:' + escapeVCard(profile.name),
+    'TITLE:' + escapeVCard(profile.role),
+    'TEL;TYPE=VOICE:' + escapeVCard(profile.phone),
+    'EMAIL;TYPE=INTERNET:' + escapeVCard(profile.email),
+    'ADR:;;;' + escapeVCard(profile.location) + ';;'
+  ];
+  profile.socials.forEach(({url}) => lines.push('URL:' + escapeVCard(url)));
+  lines.push('END:VCARD');
+  const blob = new Blob([lines.join('\r\n') + '\r\n'],{type:'text/vcard;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = profile.name.trim().replace(/\s+/g,'-') + '.vcf';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+actionButton('Copy Email','M8 8h12v13H8z M16 8V3H3v13h5',copyEmail);
+actionButton('Save Contact','M12 3v12m-5-5 5 5 5-5 M4 17v4h16v-4',saveContact);
+contact.append(actions);
+
+const social = element('div',undefined,'social');
+profile.socials.forEach(({name,url,icon}) => {
+  const link = element('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.setAttribute('aria-label',name);
+  link.title = name;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d',icon);
+  svg.append(path);
+  link.append(svg);
+  social.append(link);
+});
+contact.append(social);
+const root = document.documentElement;
+const toggle = document.getElementById('theme');
+function updateToggle() {
+  const dark = root.dataset.theme === 'dark';
+  const mode = dark ? 'light' : 'dark';
+  document.getElementById('theme-label').textContent = dark ? 'Light mode' : 'Dark mode';
+  toggle.setAttribute('aria-label','Switch to ' + mode + ' mode');
+  document.getElementById('theme-icon').innerHTML = dark
+    ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'
+    : '<path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5z"/>';
+}
+toggle.addEventListener('click',() => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  manualTheme = root.dataset.theme;
+  try { localStorage.setItem('theme',manualTheme); } catch {}
+  updateToggle();
+});
+systemTheme.addEventListener('change', event => {
+  if (!manualTheme) {
+    root.dataset.theme = event.matches ? 'dark' : 'light';
+    updateToggle();
+  }
+});
+updateToggle();
+</script>
+</body>
+</html>
